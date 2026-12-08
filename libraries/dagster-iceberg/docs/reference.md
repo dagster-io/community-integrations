@@ -200,6 +200,20 @@ Use asset metadata to set table properties:
 
 ---
 
+## Setting a default write mode
+
+Set `write_mode` on an Iceberg I/O manager to use `append`, `overwrite`, or `upsert` for its assets by default:
+
+```python
+from dagster_iceberg.io_manager.arrow import PyArrowIcebergIOManager
+
+io_manager = PyArrowIcebergIOManager(name="my_catalog", write_mode="append")
+```
+
+An asset's `write_mode` definition metadata overrides this setting. Runtime output metadata overrides both. Without a setting or metadata override, the mode remains `overwrite`. Assets using `upsert` must also provide `upsert_options` in definition or output metadata.
+
+---
+
 ## Using upsert mode to update and insert data
 
 The Iceberg I/O manager supports upsert operations, which allow you to update existing rows and insert new rows in a single operation. This is useful for maintaining slowly changing dimensions or incrementally updating tables.

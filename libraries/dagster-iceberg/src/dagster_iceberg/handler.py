@@ -37,6 +37,8 @@ ArrowTypes = pa.Table | pa.RecordBatchReader
 class IcebergBaseTypeHandler(DbTypeHandler[U], Generic[U]):
     """Base class for a type handler that reads inputs from and writes outputs to Iceberg tables."""
 
+    default_write_mode: WriteMode = DEFAULT_WRITE_MODE
+
     @abstractmethod
     def to_data_frame(
         self,
@@ -130,16 +132,16 @@ class IcebergBaseTypeHandler(DbTypeHandler[U], Generic[U]):
         )
 
     def _get_write_mode(self, context: OutputContext) -> WriteMode:
-        """Get write mode from asset definition metadata if available, otherwise from output metadata"""
+        """Resolve output, definition, and I/O manager write modes in that order."""
+        definition_metadata = context.definition_metadata or {}
+        output_metadata = context.output_metadata or {}
+        selected_mode = definition_metadata.get("write_mode", self.default_write_mode)
+        if "write_mode" in output_metadata:
+            selected_mode = output_metadata["write_mode"].value
         try:
-            definition_write_mode = WriteMode(
-                context.definition_metadata.get("write_mode", DEFAULT_WRITE_MODE)
-            )
-            return WriteMode(
-                context.output_metadata.get("write_mode", definition_write_mode).value
-            )
+            return WriteMode(selected_mode)
         except ValueError as ve:
-            error_msg = f"Invalid write mode: {context.output_metadata.get('write_mode')}. Valid modes are {[mode.value for mode in WriteMode]}"
+            error_msg = f"Invalid write mode: {selected_mode}. Valid modes are {[mode.value for mode in WriteMode]}"
             raise ValueError(error_msg) from ve
 
     def _get_upsert_options(
