@@ -25,7 +25,7 @@ def get_patito_metadata(model: type["pt.Model"]) -> dict[str, MetadataValue]:
     schema_dtypes: dict[str, Any] = model.dtypes
     column_infos: Mapping[str, ColumnInfo] = model.column_infos
 
-    for col, properties in model._schema_properties().items():  # noqa: SLF001
+    for col, properties in model.model_schema["properties"].items():
         table_columns.append(
             TableColumn(
                 name=col,
