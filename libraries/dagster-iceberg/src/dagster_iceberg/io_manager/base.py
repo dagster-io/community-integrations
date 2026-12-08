@@ -20,8 +20,9 @@ from pydantic import Field
 from pyiceberg.catalog import Catalog, load_catalog
 
 from dagster_iceberg._db_io_manager import CustomDbIOManager
-from dagster_iceberg._utils import preview
+from dagster_iceberg._utils import DEFAULT_WRITE_MODE, WriteMode, preview
 from dagster_iceberg.config import IcebergCatalogConfig
+from dagster_iceberg.handler import IcebergBaseTypeHandler
 
 
 class PartitionSpecUpdateMode(enum.Enum):
@@ -185,8 +186,9 @@ class IcebergIOManager(ConfigurableIOManagerFactory):
                 # my_table will just contain the data from column "a"
                 ...
 
-        To select a write mode, set the ``write_mode`` key in the asset definition metadata or at runtime via output metadata.
-        Write mode set at runtime takes precedence over the one set in the definition metadata.
+        To select a write mode, set ``write_mode`` on the I/O manager, in asset definition
+        metadata, or at runtime via output metadata. Runtime output metadata takes
+        precedence over definition metadata, which takes precedence over the I/O manager setting.
         Valid modes are ``append``, ``overwrite``, and ``upsert``; default is ``overwrite``.
 
         .. code-block:: python
@@ -265,6 +267,10 @@ class IcebergIOManager(ConfigurableIOManagerFactory):
         description="The implementation of the DbIOManager to use. 'default' uses the dagster default 'DbIOManager'."
         " 'custom' uses the custom 'CustomDbIOManager' that allows you to use additional mappings. See <docs>.",
     )
+    write_mode: WriteMode = Field(
+        default=DEFAULT_WRITE_MODE,
+        description="Default write mode for assets without a write_mode metadata override.",
+    )
 
     @staticmethod
     @abstractmethod
@@ -277,13 +283,17 @@ class IcebergIOManager(ConfigurableIOManagerFactory):
     def create_io_manager(self, context) -> DbIOManager:
         if self.config is not None:
             self.config.model_dump()
+        handlers = self.type_handlers()
+        for handler in handlers:
+            if isinstance(handler, IcebergBaseTypeHandler):
+                handler.default_write_mode = self.write_mode
         IOManagerImplementation = (
             DbIOManager
             if self.db_io_manager == DbIOManagerImplementation.default
             else CustomDbIOManager
         )
         return IOManagerImplementation(
-            type_handlers=self.type_handlers(),
+            type_handlers=handlers,
             db_client=IcebergDbClient(),
             database=self.name,
             schema=self.schema_,

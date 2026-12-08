@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pyarrow as pa
 import pytest
-from dagster import build_output_context
+from dagster import MetadataValue, build_output_context
 from dagster._core.storage.db_io_manager import TableSlice
 from pyiceberg.catalog import Catalog
 from pyiceberg.table import Table as IcebergTable
@@ -16,6 +16,7 @@ from dagster_iceberg._utils.io import (
 )
 from dagster_iceberg.config import IcebergCatalogConfig
 from dagster_iceberg.handler import IcebergBaseTypeHandler
+from dagster_iceberg.io_manager.arrow import PyArrowIcebergIOManager
 
 
 class MockTypeHandler(IcebergBaseTypeHandler[pa.Table]):
@@ -157,6 +158,39 @@ def test_handle_output_invalid_write_mode():
             obj=sample_data,
             connection=mock_catalog,
         )
+
+
+@pytest.mark.parametrize(
+    ("manager_mode", "definition_mode", "output_mode", "expected"),
+    [
+        (None, None, None, WriteMode.overwrite),
+        ("append", None, None, WriteMode.append),
+        ("append", "overwrite", None, WriteMode.overwrite),
+        ("append", "overwrite", "upsert", WriteMode.upsert),
+    ],
+)
+def test_write_mode_precedence(manager_mode, definition_mode, output_mode, expected):
+    definition_metadata = (
+        {} if definition_mode is None else {"write_mode": definition_mode}
+    )
+    output_metadata = (
+        {} if output_mode is None else {"write_mode": MetadataValue.text(output_mode)}
+    )
+    context = Mock()
+    context.definition_metadata = definition_metadata
+    context.output_metadata = output_metadata
+    handler = MockTypeHandler()
+    if manager_mode is not None:
+        handler.default_write_mode = WriteMode(manager_mode)
+
+    assert handler._get_write_mode(context) == expected
+
+
+def test_io_manager_accepts_default_write_mode():
+    manager = PyArrowIcebergIOManager(name="test", write_mode="append")
+    assert manager.write_mode == WriteMode.append
+    handler = manager.create_io_manager(None)._handlers_by_type[pa.Table]
+    assert handler.default_write_mode == WriteMode.append
 
 
 @pytest.mark.parametrize(
