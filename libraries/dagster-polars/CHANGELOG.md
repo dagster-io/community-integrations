@@ -11,6 +11,10 @@
   - `pl.Map` columns can be written. They are loaded as BigQuery's representation of a Parquet map, a `RECORD` with a repeated `key_value` field of `key` and `value`.
   - Times, also inside structs, lists, arrays and maps, are written in microseconds, the precision of BigQuery's `TIME` (Polars stores `pl.Time` in nanoseconds). A time with digits below a microsecond raises an error naming its columns instead of being truncated. All other types are unchanged.
 
+### Fixes
+
+- `get_patito_metadata` (and so `patito_model_to_dagster_type` and the IO managers' patito metadata) reads the column properties from the public `Model.model_schema["properties"]` instead of the private `Model._schema_properties()`. The result is the same on every patito version; forks that turned `_schema_properties` into a property, such as `orchard-patito`, no longer fail with `TypeError: 'dict' object is not callable`.
+
 ## 0.27.13
 
 ### Fixes
