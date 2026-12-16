@@ -8,7 +8,6 @@
 name: release
 permissions:
   contents: read
-  id-token: write
 
 on:
   push:
@@ -24,9 +23,12 @@ jobs:
     steps:
       - name: Extract package info from tag
         id: package
+        env:
+          # Passed via env rather than inlined, so a crafted tag name can't inject shell.
+          TAG: ${{ github.ref_name }}
         run: |
           # Tag format: dagster_anthropic-0.1.2
-          tag="${{ github.ref_name }}"
+          tag="$TAG"
           package_name=$(echo "$tag" | sed 's/-[0-9].*//')
           package_dir=$(echo "$package_name" | sed 's/_/-/g')
 
@@ -35,6 +37,10 @@ jobs:
 
   release:
     needs: extract-info
+    # Only the publishing job may mint an OIDC token for PyPI trusted publishing.
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/template-release.yml
     with:
       library_name: ${{ needs.extract-info.outputs.library_name }}
