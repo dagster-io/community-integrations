@@ -253,6 +253,48 @@ def test_empty_records_skip_http(monkeypatch: pytest.MonkeyPatch) -> None:
     assert summary.results == []
 
 
+def test_http_422_all_failed_is_validation_outcome(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return json_response(
+            422,
+            {
+                "atomic": False,
+                "dropped": 0,
+                "dry_run": True,
+                "failed": 1,
+                "passed": 0,
+                "quarantined": 0,
+                "resolved_version": "1.0.0",
+                "results": [
+                    {
+                        "index": 0,
+                        "passed": False,
+                        "violations": [{"field": "amount", "message": "must be >= 0"}],
+                        "validation_us": 180,
+                        "forwarded": False,
+                        "contract_version": "1.0.0",
+                        "quarantine_id": None,
+                    }
+                ],
+            },
+        )
+
+    resource = resource_with(monkeypatch, handler)
+    summary = resource.validate_records(
+        CONTRACT_ID, [{"id": "p1", "amount": -1}], dry_run=True
+    )
+    assert not summary.all_passed
+    assert summary.total == 1
+    assert summary.passed == 0
+    assert summary.failed == 1
+    assert summary.resolved_version == "1.0.0"
+    assert summary.results[0].violations == [
+        {"field": "amount", "message": "must be >= 0"}
+    ]
+
+
 @pytest.mark.parametrize("status_code", [401, 422, 500])
 def test_http_error_status_codes(
     monkeypatch: pytest.MonkeyPatch, status_code: int

@@ -5,7 +5,7 @@
 Use it to:
 
 - POST records to `https://api.datacontractgate.com/v1/ingest/{contract_id}`
-- Treat HTTP `200` (all passed) and HTTP `207` (partial failure) as validation outcomes
+- Treat HTTP `200` (all passed), HTTP `207` (partial failure), and HTTP `422` (all failed) as validation outcomes when the body is a structured validation payload. A `422` that is only an error object (no `results` / `passed` / `failed`) still raises `DataContractGateError`.
 - Attach results as Dagster asset checks, including quarantine IDs and sample violations
 - Validate pandas-like and Polars-like DataFrames without adding those libraries as dependencies
 
@@ -129,7 +129,7 @@ payments_check = build_datacontractgate_asset_check(
 | Field | Default | Description |
 | --- | --- | --- |
 | `api_key` | required | DataContractGate API key. Use `EnvVar("DATACONTRACTGATE_API_KEY")`. Sent as the `X-Api-Key` header. |
-| `base_url` | `https://api.datacontractgate.com` | API host. Requests are sent to `{base_url}/v1/ingest/{contract_id}`. |
+| `base_url` | `https://api.datacontractgate.com` | API host. Requests are sent to `{base_url}/v1/ingest/{contract_id}`. `contract_id` is the contract UUID, optionally suffixed `@<version>` (for example `aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee@1.0.0`). |
 | `timeout_seconds` | `30.0` | HTTP timeout per ingest request. |
 | `batch_size` | `1000` | Max records per request (`1`–`1000`). Larger inputs are chunked automatically. |
 

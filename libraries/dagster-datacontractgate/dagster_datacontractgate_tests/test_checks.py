@@ -73,6 +73,51 @@ def test_validate_asset_check_result_metadata(monkeypatch: pytest.MonkeyPatch) -
     assert samples[0]["index"] == 0
 
 
+def test_validate_asset_check_http_422_all_failed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return json_response(
+            422,
+            {
+                "atomic": False,
+                "dropped": 0,
+                "dry_run": True,
+                "failed": 1,
+                "passed": 0,
+                "quarantined": 0,
+                "resolved_version": "1.0.0",
+                "results": [
+                    {
+                        "index": 0,
+                        "passed": False,
+                        "violations": [{"field": "email", "message": "required"}],
+                        "validation_us": 150,
+                        "forwarded": False,
+                        "contract_version": "1.0.0",
+                        "quarantine_id": None,
+                    }
+                ],
+            },
+        )
+
+    resource = resource_with(monkeypatch, handler)
+    result = resource.validate_asset_check(
+        CONTRACT_ID,
+        [{"id": "p1"}],
+        dry_run=True,
+    )
+    assert isinstance(result, AssetCheckResult)
+    assert result.passed is False
+    assert result.metadata["total_records"].value == 1
+    assert result.metadata["passed_records"].value == 0
+    assert result.metadata["failed_records"].value == 1
+    assert result.metadata["resolved_version"].value == "1.0.0"
+    samples = cast(list[dict[str, Any]], result.metadata["sample_violations"].value)
+    assert samples[0]["field"] == "email"
+    assert samples[0]["message"] == "required"
+
+
 def test_direct_asset_check_execute_in_process(monkeypatch: pytest.MonkeyPatch) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return json_response(200, _payload(passed=True))

@@ -19,7 +19,7 @@ from dagster_datacontractgate.records import normalize_records
 DEFAULT_BASE_URL = "https://api.datacontractgate.com"
 MAX_BATCH_SIZE = 1000
 MAX_IDEMPOTENCY_KEY_LENGTH = 255
-_SUCCESS_STATUSES = {200, 207}
+_VALIDATION_STATUSES = {200, 207, 422}
 
 
 class DataContractGateResource(ConfigurableResource):
@@ -68,7 +68,8 @@ class DataContractGateResource(ConfigurableResource):
 
         Empty inputs return a zero-record summary without calling the API.
         Inputs larger than ``batch_size`` are chunked (max 1,000 events per request).
-        HTTP 200 and 207 are treated as successful validation responses.
+        HTTP 200 (all passed), 207 (partial failure), and 422 (all failed) are
+        treated as validation outcomes when the body is a structured payload.
         """
 
         if not contract_id:
@@ -190,7 +191,7 @@ class DataContractGateResource(ConfigurableResource):
         atomic: bool,
         idempotency_key: str | None,
     ) -> ValidationSummary:
-        url = f"{self.base_url}/v1/ingest/{quote(contract_id, safe='')}"
+        url = f"{self.base_url}/v1/ingest/{quote(contract_id, safe='@')}"
         headers = {
             "X-Api-Key": self.api_key,
             "Content-Type": "application/json",
@@ -220,21 +221,34 @@ class DataContractGateResource(ConfigurableResource):
                 detail=str(error),
             ) from error
 
-        if response.status_code not in _SUCCESS_STATUSES:
-            raise DataContractGateError(
-                f"DataContractGate request failed with HTTP {response.status_code}",
-                status_code=response.status_code,
-                detail=_response_detail(response),
-            )
-
         try:
             payload: object = response.json()
         except ValueError as error:
+            if response.status_code in _VALIDATION_STATUSES:
+                raise DataContractGateError(
+                    "DataContractGate returned malformed JSON",
+                    status_code=response.status_code,
+                    detail=response.text,
+                ) from error
             raise DataContractGateError(
-                "DataContractGate returned malformed JSON",
+                f"DataContractGate request failed with HTTP {response.status_code}",
                 status_code=response.status_code,
                 detail=response.text,
             ) from error
+
+        if response.status_code in (200, 207) and isinstance(payload, dict):
+            return _parse_summary(
+                payload, offset=offset, dry_run=dry_run, atomic=atomic
+            )
+
+        if (
+            response.status_code == 422
+            and isinstance(payload, dict)
+            and _is_validation_payload(payload)
+        ):
+            return _parse_summary(
+                payload, offset=offset, dry_run=dry_run, atomic=atomic
+            )
 
         if not isinstance(payload, dict):
             raise DataContractGateError(
@@ -243,7 +257,11 @@ class DataContractGateResource(ConfigurableResource):
                 detail=payload,
             )
 
-        return _parse_summary(payload, offset=offset, dry_run=dry_run, atomic=atomic)
+        raise DataContractGateError(
+            f"DataContractGate request failed with HTTP {response.status_code}",
+            status_code=response.status_code,
+            detail=payload,
+        )
 
 
 def _batch_idempotency_key(
@@ -260,11 +278,13 @@ def _batch_idempotency_key(
     return f"{idempotency_key}:{batch_index}"
 
 
-def _response_detail(response: httpx.Response) -> Any:
-    try:
-        return response.json()
-    except ValueError:
-        return response.text
+def _is_validation_payload(payload: dict[str, Any]) -> bool:
+    """Return True when a JSON object looks like an ingest validation summary."""
+
+    results = payload.get("results")
+    if isinstance(results, list):
+        return True
+    return "passed" in payload or "failed" in payload
 
 
 def _parse_summary(
