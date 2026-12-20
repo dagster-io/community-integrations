@@ -4,6 +4,8 @@ Community integration for using Context.dev web search in Dagster assets.
 
 ## Installation
 
+Requires Python 3.11+ and Dagster 1.11+.
+
 ```shell
 uv add dagster-context-dev
 ```

@@ -294,7 +294,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "dagster", specifier = ">=1.8.0" },
+    { name = "dagster", specifier = ">=1.11.0" },
     { name = "httpx", specifier = ">=0.27.0" },
 ]
 
