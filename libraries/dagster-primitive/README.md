@@ -6,7 +6,7 @@ the read op. You can also supply a saved run ID and skip submission entirely.
 
 ## Try it locally
 
-Use Python 3.11 or newer with [Dagster](https://docs.dagster.io/). From this
+Use Python 3.11 or newer with [Dagster](https://docs.dagster.io/) 1.13.31 or newer. From this
 directory, install the package in your Dagster environment with
 `python -m pip install .`. To run the tests in an isolated development environment, use
 `uv run pytest`. The tests use synthetic HTTP responses. The first test waits

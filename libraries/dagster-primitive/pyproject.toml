@@ -4,7 +4,7 @@ description = "Submit a version-checked Primitive job and retrieve its result fr
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "dagster>=1.8.0",
+    "dagster>=1.13.31",
 ]
 dynamic = ["version"]
 
