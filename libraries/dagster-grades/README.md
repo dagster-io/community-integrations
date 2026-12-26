@@ -98,13 +98,21 @@ defs = Definitions(
 
 ```python
 grades.list_businesses()
-grades.iter_reviews(company, query=None, needs_reply=False, min_rating=None,
-                    max_rating=None, published_from=None, published_to=None,
-                    page_size=100)
+grades.iter_reviews(
+    company,
+    query=None,
+    needs_reply=False,
+    min_rating=None,
+    max_rating=None,
+    published_from=None,
+    published_to=None,
+    page_size=100,
+)
 grades.review_summary(company, "2026-11-01", "2026-11-30")
 grades.draft_reply(company, review, instructions="Mention our weekend hours.")
-grades.send_review_request(company, "pat@example.com", name="Pat",
-                           external_ref="order-1042")
+grades.send_review_request(
+    company, "pat@example.com", name="Pat", external_ref="order-1042"
+)
 ```
 
 - IDs (`company`, `review`) are UUIDs from `list_businesses()` and `iter_reviews()`.
