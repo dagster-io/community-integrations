@@ -10,6 +10,7 @@ from dagster import (
     Config,
     DagsterInstance,
     DailyPartitionsDefinition,
+    DynamicPartitionsDefinition,
     InputContext,
     MultiPartitionKey,
     MultiPartitionsDefinition,
@@ -515,6 +516,24 @@ def test_polars_delta_io_manager_schema_mode_set(dagster_instance: DagsterInstan
             [("mapped_col", "in", ["a", "b"])],
             "mapped_col in ('a', 'b')",
         ),
+        (
+            "col_name",
+            ["O'Brien"],
+            [("col_name", "in", ["O'Brien"])],
+            "col_name = 'O''Brien'",
+        ),
+        (
+            "col_name",
+            ["a", "O'Brien"],
+            [("col_name", "in", ["a", "O'Brien"])],
+            "col_name in ('a', 'O''Brien')",
+        ),
+        (
+            {"col_name": "mapped_col"},
+            [{"col_name": "O'Brien"}],
+            [("mapped_col", "in", ["O'Brien"])],
+            "mapped_col in ('O''Brien')",
+        ),
         (None, [], [], None),
     ],
 )
@@ -563,3 +582,95 @@ def test_partition_filters_predicate(
 
     assert PolarsDeltaIOManager.get_partition_filters(context) == expected_filters
     assert PolarsDeltaIOManager.get_predicate(context) == expected_predicate
+
+
+@pytest.mark.parametrize(
+    "partitions_def, partition_by, partition_keys, expected_predicate",
+    [
+        (
+            DailyPartitionsDefinition(start_date="2024-01-01"),
+            "date",
+            ["2024-01-01"],
+            "date = DATE '2024-01-01'",
+        ),
+        (
+            DailyPartitionsDefinition(start_date="2024-01-01"),
+            "date",
+            ["2024-01-01", "2024-01-02"],
+            "date in (DATE '2024-01-01', DATE '2024-01-02')",
+        ),
+        (
+            MultiPartitionsDefinition(
+                {
+                    "time": DailyPartitionsDefinition(start_date="2024-01-01"),
+                    "name": StaticPartitionsDefinition(["O'Brien"]),
+                }
+            ),
+            {"time": "date", "name": "name"},
+            [MultiPartitionKey({"time": "2024-01-01", "name": "O'Brien"})],
+            "name in ('O''Brien') AND date in (DATE '2024-01-01')",
+        ),
+    ],
+)
+def test_predicate_with_partitions_def(
+    mocker: pytest_mock.MockerFixture,
+    partitions_def: DailyPartitionsDefinition | MultiPartitionsDefinition,
+    partition_by: str | dict[str, str],
+    partition_keys: list[str] | list[MultiPartitionKey],
+    expected_predicate: str,
+):
+    context = mocker.MagicMock(OutputContext)
+    type(context).definition_metadata = mocker.PropertyMock(
+        return_value={"partition_by": partition_by}
+    )
+    type(context).has_asset_partitions = mocker.PropertyMock(return_value=True)
+    type(context).asset_partitions_def = mocker.PropertyMock(
+        return_value=partitions_def
+    )
+    type(context).asset_partition_keys = mocker.PropertyMock(
+        return_value=partition_keys
+    )
+
+    assert PolarsDeltaIOManager.get_predicate(context) == expected_predicate
+
+
+def test_polars_delta_overwrite_partition_key_with_quote(
+    polars_delta_io_manager: PolarsDeltaIOManager,
+    dagster_instance: DagsterInstance,
+):
+    partitions_def = DynamicPartitionsDefinition(name="customers")
+
+    class OrdersConfig(Config):
+        amount: int
+
+    @asset(
+        io_manager_def=polars_delta_io_manager,
+        partitions_def=partitions_def,
+        metadata={"partition_by": "customer"},
+    )
+    def orders(context: AssetExecutionContext, config: OrdersConfig) -> pl.DataFrame:
+        return pl.DataFrame(
+            {"customer": [context.partition_key], "amount": [config.amount]}
+        )
+
+    def run(key: str, amount: int):
+        return materialize(
+            [orders],
+            partition_key=key,
+            instance=dagster_instance,
+            run_config=RunConfig(ops={"orders": OrdersConfig(amount=amount)}),
+        )
+
+    keys = ["acme", "O'Brien", "globex"]
+    dagster_instance.add_dynamic_partitions("customers", keys)
+    for key in keys:
+        result = run(key, 1)
+
+    # Overwriting the quoted key replaces only its own rows.
+    run("O'Brien", 2)
+
+    saved = pl.read_delta(get_saved_path(result, "orders")).sort("customer")
+    pl_testing.assert_frame_equal(
+        saved,
+        pl.DataFrame({"customer": ["O'Brien", "acme", "globex"], "amount": [2, 1, 1]}),
+    )

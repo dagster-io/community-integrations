@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Fixes
+
+- `PolarsDeltaIOManager` escapes single quotes in partition keys when it builds the Delta overwrite predicate. A partitioned write with a key such as `O'Brien` now replaces only that partition's rows.
+
 ## 0.27.13
 
 ### Fixes
