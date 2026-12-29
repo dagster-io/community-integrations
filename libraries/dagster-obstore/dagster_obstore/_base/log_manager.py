@@ -180,8 +180,9 @@ class BaseCloudStorageComputeLogManager(
             chunk: list[ObjectMeta]
             for item in chunk:
                 full_key = item["path"]
-                filename, obj_io_type = full_key.split("/")[-1].split(".")
-                if obj_io_type != IO_TYPE_EXTENSION[io_type]:
+                # Partial uploads end in ".partial", so they are skipped here
+                filename, _, extension = full_key.split("/")[-1].rpartition(".")
+                if extension != IO_TYPE_EXTENSION[io_type]:
                     continue
                 results.append(list_key_prefix + [filename])
         return results
