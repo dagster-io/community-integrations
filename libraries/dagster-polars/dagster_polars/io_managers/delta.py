@@ -492,6 +492,8 @@ class PolarsDeltaIOManager(BasePolarsUPathIOManager):
             )
 
         def key_to_predicate(key: str, dim: str | None = None) -> str:
+            # Partition keys may contain quotes; double them so each key stays one literal.
+            key = key.replace("'", "''")
             partitions_def = context.asset_partitions_def
             if dim is not None and isinstance(
                 partitions_def, MultiPartitionsDefinition

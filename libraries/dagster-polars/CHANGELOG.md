@@ -13,6 +13,7 @@
 
 ### Fixes
 
+- Fixed handling of partition keys containing apostrophes in `PolarsDeltaIOManager`.
 - `get_patito_metadata` (and so `patito_model_to_dagster_type` and the IO managers' patito metadata) reads the column properties from the public `Model.model_schema["properties"]` instead of the private `Model._schema_properties()`. The result is the same on every patito version; forks that turned `_schema_properties` into a property, such as `orchard-patito`, no longer fail with `TypeError: 'dict' object is not callable`.
 
 ## 0.27.13
