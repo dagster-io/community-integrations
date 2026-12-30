@@ -56,6 +56,9 @@ def with_usage_metadata(
     @wraps(func)
     def wrapper(*args, **kwargs):
         response = func(*args, **kwargs)
+        # Streaming responses are a Stream, not a Message, and have no usage.
+        if kwargs.get("stream"):
+            return response
         usage = response.usage
         usage_metadata = {
             "anthropic.calls": 1,

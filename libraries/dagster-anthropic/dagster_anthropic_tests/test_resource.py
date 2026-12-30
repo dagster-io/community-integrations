@@ -534,3 +534,40 @@ def test_anthropic_wrapper_with_partitioned_asset(mock_client):
             partition_key=partition_key
         )
         assert result.success
+
+
+@patch("dagster.AssetExecutionContext", autospec=AssetExecutionContext)
+@patch("dagster_anthropic.resource.Anthropic")
+def test_anthropic_wrapper_with_streaming_response(mock_client, mock_context):
+    @asset
+    def anthropic_streaming_asset(anthropic_resource: AnthropicResource):
+        mock_context.assets_def.keys_by_output_name.keys.return_value = [
+            AssetKey("anthropic_streaming_asset"),
+        ]
+        mock_context.asset_key = AssetKey("anthropic_streaming_asset")
+        mock_context.output_for_asset_key.return_value = "anthropic_streaming_asset"
+
+        class FakeStream:
+            def __iter__(self):
+                return iter([])
+
+        mock_stream = FakeStream()
+        mock_client.return_value.messages.create.return_value = mock_stream
+
+        with anthropic_resource.get_client(context=mock_context) as client:
+            response = client.messages.create(
+                model=MODEL,
+                max_tokens=1024,
+                messages=[{"role": "user", "content": "Say this is a test"}],
+                stream=True,
+            )
+
+        assert response is mock_stream
+        assert not mock_context.add_output_metadata.called
+
+    result = materialize_to_memory(
+        [anthropic_streaming_asset],
+        resources={"anthropic_resource": AnthropicResource(api_key=API_KEY)},
+    )
+
+    assert result.success
