@@ -1,0 +1,32 @@
+[project]
+name = "dagster-datacontractgate"
+description = "Dagster integration for DataContractGate contract validation on asset data."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "dagster>=1.8.0",
+    "httpx>=0.27.0",
+]
+dynamic = ["version"]
+
+[dependency-groups]
+dev = [
+    "ruff",
+    "pytest",
+    "ty==0.0.37",
+]
+
+# ty configuration is inherited from the repository root pyproject.toml.
+
+[build-system]
+requires = ["setuptools>=42"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["dagster_datacontractgate"]
+
+[tool.setuptools.dynamic]
+version = {attr = "dagster_datacontractgate.__version__"}
+
+[tool.pytest.ini_options]
+testpaths = ["dagster_datacontractgate_tests"]
