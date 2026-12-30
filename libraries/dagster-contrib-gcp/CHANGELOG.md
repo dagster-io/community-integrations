@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- `dagster_contrib_gcp.gcs.bucket_sensor`, a decorator that declares a Dagster sensor fed by a Cloud Storage bucket's Pub/Sub notifications, called once per object event, with a polling fallback for local development. Adds `google-cloud-pubsub` and `google-cloud-storage` as dependencies.
+
 ## 0.0.9
 
 ### Updated

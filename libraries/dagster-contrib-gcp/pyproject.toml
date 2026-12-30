@@ -5,8 +5,10 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "dagster>=1.9.0",
+    "google-cloud-pubsub>=2.39.0",
     "google-cloud-run>=0.10.10",
     "google-cloud-secret-manager>=2.23.1",
+    "google-cloud-storage>=3.18.1",
     "tenacity>=8.0.0",
 ]
 dynamic = ["version"]
