@@ -355,6 +355,7 @@ source = { editable = "." }
 dependencies = [
     { name = "dagster" },
     { name = "google-cloud-run" },
+    { name = "google-cloud-scheduler" },
     { name = "google-cloud-secret-manager" },
     { name = "tenacity" },
 ]
@@ -370,6 +371,7 @@ dev = [
 requires-dist = [
     { name = "dagster", specifier = ">=1.9.0" },
     { name = "google-cloud-run", specifier = ">=0.10.10" },
+    { name = "google-cloud-scheduler", specifier = ">=2.20.0" },
     { name = "google-cloud-secret-manager", specifier = ">=2.23.1" },
     { name = "tenacity", specifier = ">=8.0.0" },
 ]
@@ -484,6 +486,22 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/b7/89/dcaf0dc97e39b41e446456ceb60657ab025de79cfccd39cbd739d1a9849e/google_cloud_run-0.16.0.tar.gz", hash = "sha256:d52cf4e6ad3702ae48caccf6abcab543afee6f61c2a6ec753cc62a31e5b629f1", size = 514452, upload-time = "2026-03-26T22:17:05.589Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/fa/c7/46153dc13713b5e4276d86f28ff4563332f9e4bae5ebc83abc5bfd994801/google_cloud_run-0.16.0-py3-none-any.whl", hash = "sha256:d7d2dd7307130fde2a0ce27e96d580dd23b7b2d973b6484b94d902e6b2618860", size = 459112, upload-time = "2026-03-26T22:16:00.018Z" },
+]
+
+[[package]]
+name = "google-cloud-scheduler"
+version = "2.21.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "google-api-core", extra = ["grpc"] },
+    { name = "google-auth" },
+    { name = "grpcio" },
+    { name = "proto-plus" },
+    { name = "protobuf" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/d5/db/df6cfb7a64357825a09aa52e00d0e3718a22c4c820c3eb08d3a5eebfc9ca/google_cloud_scheduler-2.21.0.tar.gz", hash = "sha256:0c5f0d98b0aeede68072fc49c58b491db05ead8d498e53dcdd33eb8185c1979f", size = 153691, upload-time = "2026-10-01T18:18:00.283Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/8e/90/a5e69148c9e875895a1658456769b8d72b5dd6c379541f3b7099351cae09/google_cloud_scheduler-2.21.0-py3-none-any.whl", hash = "sha256:9cdd142aee035282a5779e9bd897a50571c4a6c00e5bd964b4fafa94e4c2e4dc", size = 139185, upload-time = "2026-10-01T18:12:07.837Z" },
 ]
 
 [[package]]
