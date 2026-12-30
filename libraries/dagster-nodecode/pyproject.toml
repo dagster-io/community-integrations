@@ -1,0 +1,26 @@
+[project]
+name = "dagster-nodecode"
+description = "Dagster integration with Nodecode Cyber v1, an OpenAI-compatible LLM API"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "dagster>=1.8.0",
+]
+dynamic = ["version"]
+
+[dependency-groups]
+dev = [
+    "ruff",
+    "pytest",
+    "ty==0.0.37",
+]
+
+[build-system]
+requires = ["setuptools>=42"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["dagster_nodecode"]
+
+[tool.setuptools.dynamic]
+version = {attr = "dagster_nodecode.__version__"}
