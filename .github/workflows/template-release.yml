@@ -22,6 +22,9 @@ jobs:
     name: python
     runs-on: ubuntu-latest
     environment: production
+    permissions:
+      contents: read
+      id-token: write
 
     steps:
       - name: Checkout
@@ -49,9 +52,30 @@ jobs:
           WORKING_DIRECTORY: ${{ inputs.working_directory }}
           REF_NAME: ${{ github.ref_name }}
 
+      # Prefer PyPI trusted publishing; fall back to the API token for packages
+      # without a trusted publisher configured. The fallback emits a warning so a
+      # misconfigured publisher is visible instead of silently masked, and
+      # --check-url skips files already uploaded by a partially successful attempt.
       - name: Publish
         working-directory: ${{ inputs.working_directory }}
-        run: uv publish
+        run: |
+          case "${UV_PUBLISH_URL:-}" in
+            "" | *upload.pypi.org*) check_url="https://pypi.org/simple/" ;;
+            *test.pypi.org*) check_url="https://test.pypi.org/simple/" ;;
+            *) check_url="" ;;
+          esac
+          check_args=()
+          if [ -n "$check_url" ]; then
+            check_args=(--check-url "$check_url")
+          fi
+
+          if uv publish --trusted-publishing always "${check_args[@]}"; then
+            exit 0
+          fi
+
+          echo "::warning title=Trusted publishing failed::Trusted publishing failed for ${LIBRARY_NAME}; falling back to UV_PUBLISH_TOKEN. Check the PyPI trusted publisher configuration for this package."
+          uv publish --trusted-publishing never --token "$PYPI_TOKEN" "${check_args[@]}"
         env:
-          UV_PUBLISH_TOKEN: ${{ secrets.UV_PUBLISH_TOKEN }}
+          LIBRARY_NAME: ${{ inputs.library_name }}
+          PYPI_TOKEN: ${{ secrets.UV_PUBLISH_TOKEN }}
           UV_PUBLISH_URL: ${{ vars.UV_PUBLISH_URL }}
