@@ -1,0 +1,31 @@
+[project]
+name = "dagster-automatio"
+description = "Dagster integration with Automatio (automatio.ai)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "dagster>=1.8.0",
+    "requests>=2",
+]
+dynamic = ["version"]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "requests-mock",
+    "ruff",
+    "ty==0.0.37",
+    "types-requests",
+]
+
+# ty configuration is inherited from the repository root pyproject.toml.
+
+[build-system]
+requires = ["setuptools>=42"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["dagster_automatio"]
+
+[tool.setuptools.dynamic]
+version = {attr = "dagster_automatio.__version__"}
